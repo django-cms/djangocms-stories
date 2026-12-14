@@ -87,6 +87,7 @@ def test_blog_latest_entries_plugin_featured_first(placeholder, admin_user, simp
             language="en",
             post__app_config=simple_w_placeholder,
             post__date_published=now() - datetime.timedelta(days=days),
+            post__date_published_end=None,
             post__date_featured=None,
         )
         for days in (20, 10)
@@ -622,3 +623,51 @@ def test_stories_plugin_get_fields_repeated_calls(placeholder, simple_w_placehol
         assert "tags" in fields1
         assert "categories" in fields1
         assert "template_folder" in fields1
+
+
+@pytest.mark.django_db
+def test_latest_posts_plugin_filters_by_publication_window(placeholder, admin_user, simple_w_placeholder):
+    """LatestPostsPlugin excludes future and expired posts in public view."""
+    import datetime
+
+    from cms import api
+    from django.test import RequestFactory
+    from django.utils.timezone import now
+
+    from .factories import PostContentFactory
+
+    current_time = now()
+
+    active = PostContentFactory(
+        language="en",
+        post__app_config=simple_w_placeholder,
+        post__date_published=current_time - datetime.timedelta(days=1),
+        post__date_published_end=current_time + datetime.timedelta(days=1),
+        post__date_featured=None,
+    )
+    future = PostContentFactory(
+        language="en",
+        post__app_config=simple_w_placeholder,
+        post__date_published=current_time + datetime.timedelta(days=1),
+        post__date_published_end=None,
+        post__date_featured=None,
+    )
+    expired = PostContentFactory(
+        language="en",
+        post__app_config=simple_w_placeholder,
+        post__date_published=current_time - datetime.timedelta(days=5),
+        post__date_published_end=current_time - datetime.timedelta(days=1),
+        post__date_featured=None,
+    )
+    publish_if_necessary([active, future, expired], admin_user)
+
+    plugin = api.add_plugin(
+        placeholder,
+        "BlogLatestEntriesPlugin",
+        "en",
+        app_config=simple_w_placeholder,
+    )
+    instance = plugin.get_plugin_instance()[0]
+    request = RequestFactory().get("/")
+
+    assert list(instance.get_post_contents(request)) == [active]
