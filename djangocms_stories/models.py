@@ -10,6 +10,7 @@ from django.contrib.sites.models import Site
 from django.contrib.sites.shortcuts import get_current_site
 from django.core.cache import cache
 from django.db import models
+from django.db.models.functions import Now
 from django.db.models import F, Q
 from django.db.models.signals import post_save, pre_delete, pre_save
 from django.dispatch import receiver
@@ -857,7 +858,7 @@ class BasePostPlugin(CMSPlugin):
         ):
             post_contents = PostContent.admin_manager.latest_content()
         else:
-            current_time = now()
+            current_time = Now()
             post_contents = PostContent.objects.all().filter(
                 models.Q(post__date_published__isnull=True) | models.Q(post__date_published__lte=current_time),
                 models.Q(post__date_published_end__isnull=True) | models.Q(post__date_published_end__gt=current_time),

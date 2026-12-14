@@ -649,6 +649,7 @@ def test_latest_posts_plugin_filters_by_publication_window(placeholder, admin_us
         language="en",
         post__app_config=simple_w_placeholder,
         post__date_published=current_time + datetime.timedelta(days=1),
+        post__date_published_end=None,
         post__date_featured=None,
     )
     expired = PostContentFactory(
